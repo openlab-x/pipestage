@@ -4,6 +4,28 @@ All notable changes to pipestage will be documented here.
 
 ---
 
+## [0.3.0] - 2026-08-25
+
+### Added
+
+- `Stream.take(n)` - lazy, chainable stage that stops pulling from the source after `n` items and cancels any in-flight tasks in an upstream concurrent stage
+- `Stream.first()` - terminal, returns the first item or raises `StopAsyncIteration`
+- `Stream.last()` - terminal, returns the final item or raises `StopAsyncIteration`
+- `Stream.count()` - terminal, counts items without materializing a list
+- `Stream.reduce(fn, initial)` - terminal, folds the stream with a sync or async `fn(acc, item)`
+- `Stream.any(pred)` - terminal, short-circuits on the first match
+- `Stream.all(pred)` - terminal, short-circuits on the first non-match
+
+### Changed
+
+- `Stream.aclose()` now shares its cancellation logic with the new short-circuiting terminals via a single `_try_aclose` helper
+
+### Fixed
+
+- `[project.authors]` was never set in `pyproject.toml` - `pip show pipestage` showed blank `Author`/`Author-email` since v0.1.0. Set to `OpenLabX <contact@openlabx.com>`, matching the `LICENSE` copyright holder
+
+---
+
 ## [0.2.0] - 2026-07-26
 
 ### Changed

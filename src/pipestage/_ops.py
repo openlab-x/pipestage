@@ -5,7 +5,7 @@ from collections import deque
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterable
 from typing import Any
 
-from ._utils import _coerce, to_async_iter
+from ._utils import _coerce, _try_aclose, to_async_iter
 
 _SKIP: Any = object()
 
@@ -154,6 +154,21 @@ async def batch_stage(
             buf = []
     if buf:
         yield buf
+
+
+async def take_stage(source: AsyncIterable[Any], n: int) -> AsyncIterator[Any]:
+    it = source.__aiter__()
+    try:
+        if n <= 0:
+            return
+        count = 0
+        async for item in it:
+            yield item
+            count += 1
+            if count >= n:
+                break
+    finally:
+        await _try_aclose(it)
 
 
 async def flat_map_stage(

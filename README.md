@@ -5,7 +5,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Version](https://img.shields.io/badge/Version-0.2.0-gray)
+![Version](https://img.shields.io/badge/Version-0.3.0-gray)
 ![Dependencies](https://img.shields.io/badge/Dependencies-Zero-brightgreen)
 
 </div>
@@ -42,8 +42,15 @@ pipestage is aimed at crawlers, ingestion jobs, API fan-out, file processing, an
   - [.filter()](#filter)
   - [.flat_map()](#flat_map)
   - [.batch()](#batch)
+  - [.take()](#take)
   - [.collect()](#collect)
   - [.for_each()](#for_each)
+  - [.first()](#first)
+  - [.last()](#last)
+  - [.count()](#count)
+  - [.reduce()](#reduce)
+  - [.any()](#any)
+  - [.all()](#all)
   - [Async iteration](#async-iteration)
   - [aclose()](#aclose)
 - [Error Handling](#error-handling)
@@ -53,8 +60,8 @@ pipestage is aimed at crawlers, ingestion jobs, API fan-out, file processing, an
   - [Concurrency Model](#concurrency-model)
 - [Dependencies](#dependencies)
 - [Python Versions Tested](#python-versions-tested)
-- [Source Code Version 0.2.0](#source-code-version-020)
-- [Known Issues at v0.2.0](#known-issues-at-v020)
+- [Source Code Version 0.3.0](#source-code-version-030)
+- [Known Issues at v0.3.0](#known-issues-at-v030)
 - [Contributing](#contributing)
 - [License](#license)
 - [Contact](#contact)
@@ -175,6 +182,18 @@ Map `fn` over each item then flatten one level. `fn` should return a list, gener
 
 Group items into lists of at most `size` elements. The final batch may be smaller.
 
+### .take()
+
+```python
+.take(n)
+```
+
+Stop pulling from the source after `n` items. Lazy and chainable like `map`/`filter`. Cancels any in-flight tasks in an upstream concurrent stage once `n` is reached.
+
+```python
+first_three = await stream(urls).map(fetch, concurrency=20).take(3).collect()
+```
+
 ### .collect()
 
 Terminal. Consume the pipeline and return all results as a list.
@@ -190,6 +209,50 @@ results = await stream(items).map(fn).collect()
 ```
 
 Terminal. Consume the pipeline calling `fn` on each item for side effects. Return values are discarded.
+
+### .first()
+
+Terminal. Return the first item, or raise `StopAsyncIteration` if the source is empty. Cancels any in-flight tasks in an upstream concurrent stage once the first item arrives.
+
+```python
+item = await stream(urls).map(fetch, concurrency=20).first()
+```
+
+### .last()
+
+Terminal. Consume the whole source and return the final item, or raise `StopAsyncIteration` if empty.
+
+### .count()
+
+Terminal. Consume the whole source and return the number of items, without building a list.
+
+### .reduce()
+
+```python
+.reduce(fn, initial)
+```
+
+Terminal. Fold the stream left-to-right with `fn(acc, item)`. `fn` may be sync or async.
+
+```python
+total = await stream(orders).map(get_amount, concurrency=8).reduce(lambda acc, x: acc + x, 0)
+```
+
+### .any()
+
+```python
+.any(pred)
+```
+
+Terminal. Return `True` on the first item for which `pred` is truthy, `False` if none match. Cancels remaining in-flight tasks once a match is found.
+
+### .all()
+
+```python
+.all(pred)
+```
+
+Terminal. Return `False` on the first item for which `pred` is falsy, `True` if every item matches. Cancels remaining in-flight tasks once a mismatch is found.
 
 ### Async iteration
 
@@ -273,6 +336,7 @@ tests/
     test_concurrency.py
     test_errors.py
     test_lifecycle.py
+    test_terminals.py
 examples/
     raw_X.py        - plain asyncio implementations
     ps_X.py         - pipestage implementations
@@ -308,17 +372,18 @@ pip install -e ".[dev]"
 - [x] **Python 3.13**
 - [x] **Python 3.14**
 
-## Source Code Version 0.2.0
+## Source Code Version 0.3.0
 
 - **Core pipeline**: `stream()`, `map`, `filter`, `flat_map`, `batch`, `collect`, `for_each`
+- **Terminal shortcuts**: `take`, `first`, `last`, `count`, `reduce`, `any`, `all`
 - **Concurrent execution**: ordered and unordered modes with `asyncio.Semaphore`
 - **Bounded task creation**: sliding window, max `concurrency * 2` live tasks, refilled as results are consumed
 - **Async iteration**: `Stream` usable directly in `async for` loops
-- **`aclose()`**: cancels in-flight tasks on early exit
-- **Full test suite**: 48 tests across correctness, concurrency, lifecycle, and error propagation
+- **`aclose()`**: cancels in-flight tasks on early exit; `take`/`first`/`any`/`all` cancel automatically on short-circuit
+- **Full test suite**: 72 tests across correctness, concurrency, lifecycle, terminals, and error propagation
 - **Zero runtime dependencies**: Python 3.11+ standard library only
 
-## Known Issues at v0.2.0
+## Known Issues at v0.3.0
 
 - No per-item timeout. A hung `fn` call blocks its concurrency slot indefinitely.
 

@@ -22,3 +22,11 @@ async def to_async_iter(source: Iterable[T] | AsyncIterable[T]) -> AsyncIterator
     else:
         for item in source:
             yield item
+
+
+async def _try_aclose(it: Any) -> None:
+    # cancels any in-flight tasks in an upstream concurrent stage when a
+    # terminal short-circuits before the source is exhausted
+    aclose = getattr(it, "aclose", None)
+    if aclose is not None:
+        await aclose()

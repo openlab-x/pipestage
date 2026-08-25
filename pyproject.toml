@@ -4,9 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipestage"
-version = "0.2.0"
+version = "0.3.0"
 description = "A Python library for building async data pipelines with safe staged processing and bounded concurrency"
 readme = "README.md"
+authors = [
+    { name = "OpenLabX", email = "contact@openlabx.com" },
+]
 requires-python = ">=3.11"
 license = { text = "MIT" }
 keywords = ["async", "asyncio", "pipeline", "concurrency", "stream", "data"]
