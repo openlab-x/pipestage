@@ -4,6 +4,23 @@ All notable changes to pipestage will be documented here.
 
 ---
 
+## [0.4.0] - 2026-12-23
+
+### Added
+
+- `timeout` parameter on `map`, `filter`, `flat_map`, and `for_each`: caps how long a single `fn` call may run, in seconds. Raises `TimeoutError` and cancels in-flight tasks when exceeded. Time spent waiting for a concurrency slot does not count
+- `Stream.throttle(rate, *, per=1.0)`: lazy, chainable stage that lets through at most `rate` items every `per` seconds, spaced evenly with no bursts
+- `Stream.debounce(seconds)`: lazy, chainable stage that emits an item only once `seconds` pass with no newer item. The item still held when the source ends is emitted straight away
+
+### Fixed
+
+- Concurrent stages held back finished results while waiting on a slow source. With `ordered=False` nothing was emitted until the source ended, so an endless slow source never produced a result and memory kept growing. The source is now pulled in its own task and results are emitted as soon as they are ready
+- `ordered=False` now also limits finished results that have not been consumed yet, so a slow consumer no longer lets them pile up
+- `ordered=False` hung forever if `fn` raised `asyncio.CancelledError`. It now propagates like any other error
+- When several items failed at the same moment in an ordered concurrent stage, asyncio logged "Task exception was never retrieved" for every failure after the first. Only the first is raised, the rest are now discarded quietly
+
+---
+
 ## [0.3.0] - 2026-08-25
 
 ### Added
@@ -23,6 +40,7 @@ All notable changes to pipestage will be documented here.
 ### Fixed
 
 - `[project.authors]` was never set in `pyproject.toml` - `pip show pipestage` showed blank `Author`/`Author-email` since v0.1.0. Set to `OpenLabX <contact@openlabx.com>`, matching the `LICENSE` copyright holder
+- `hatchling` pinned `<1.32` in `[build-system].requires` - 1.32.0 bumped the default core-metadata version to 2.5, which `twine`/`packaging` cannot yet validate (`InvalidDistribution: '2.5' is not a valid metadata version`), blocking the PyPI upload
 
 ---
 
